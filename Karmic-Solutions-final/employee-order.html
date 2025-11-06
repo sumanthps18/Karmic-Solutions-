@@ -1,0 +1,129 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Order - Karmic Canteen</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="/css/styles.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+  <div class="container" style="max-width:1200px">
+    <div class="topnav">
+      <div class="left"><div class="klogo k-link"><i class="fa-solid fa-k" style="color: #FFD43B;"></i><div style="font-weight:800;color:var(--accent)">Karmic Solutions</div></div></div>
+      <div class="top-links"><button class="nav-toggle btn">Toggle Menu</button><a href="/employee-dashboard.html">Dashboard</a></div>
+    </div>
+
+    <div class="timer" id="empTimer2"></div>
+
+    <div class="card">
+      <h2>Place Order</h2>
+      <div class="columns">
+        <div class="col">
+          <h3>Breakfast</h3>
+          <div id="breakfastList"></div>
+        </div>
+        <div class="col">
+          <h3>Lunch</h3>
+          <div id="lunchList"></div>
+        </div>
+        <div class="col">
+          <h3>Evening Snacks</h3>
+          <div id="evenList"></div>
+        </div>
+      </div>
+      <div style="margin-top:12px;text-align:center"><button id="saveChoices" class="btn">Submit Choices</button></div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    setupNavToggle(); kLogoSetup();
+    let menuItems = [];
+
+    async function renderLists() {
+      const response = await fetch('/api/menu');
+      menuItems = await response.json();
+      const b = menuItems.filter(i => i.category === 'breakfast');
+      const l = menuItems.filter(i => i.category === 'lunch');
+      const e = menuItems.filter(i => i.category === 'evening');
+
+      const mapToHtml = (arr, containerId) => {
+        document.getElementById(containerId).innerHTML = arr.map(it => `
+          <div class="item-row">
+            <div>${it.name}</div>
+            <div>
+              <label class="small"><input type="radio" name="${it.id}" value="yes"> Yes</label>
+              <label class="small" style="margin-left:8px"><input type="radio" name="${it.id}" value="no"> No</label>
+            </div>
+          </div>
+        `).join('');
+      };
+
+      mapToHtml(b, 'breakfastList');
+      mapToHtml(l, 'lunchList');
+      mapToHtml(e, 'evenList');
+    }
+
+    renderLists();
+
+    // timer disabling after 9pm
+    function updateTimer2() {
+      const now = new Date();
+      const until9 = new Date();
+      until9.setHours(21, 0, 0, 0);
+      const diff = until9 - now;
+      const el = document.getElementById('empTimer2');
+      if (diff <= 0) {
+        el.textContent = 'Ordering closed — choices disabled';
+        // disable all radio inputs
+        document.querySelectorAll('input[type=radio]').forEach(r => r.disabled = true);
+      } else {
+        const h = Math.floor(diff / (1000 * 60 * 60));
+        const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const s = Math.floor((diff % (1000 * 60)) / 1000);
+        el.textContent = `Ordering open — time left ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+    }
+    setInterval(updateTimer2, 1000);
+    updateTimer2();
+
+    document.getElementById('saveChoices').addEventListener('click', async () => {
+      const selections = [];
+      const now = new Date().toISOString();
+      // Note: In a real app, you would get the logged-in employee's data from a secure source.
+      // For this example, we'll use placeholder data.
+      const emp = { name: 'Employee Name', username: 'employee' };
+
+      menuItems.forEach(it => {
+        const radios = document.getElementsByName(it.id);
+        if (radios.length) {
+          let selected = null;
+          radios.forEach(r => { if (r.checked) selected = r.value; });
+          if (selected) {
+            selections.push({
+              id: 's-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              employee: emp.name,
+              username: emp.username,
+              item: it.name,
+              category: it.category,
+              choice: selected,
+              timestamp: now
+            });
+          }
+        }
+      });
+
+      await fetch('/api/employee/selections', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(selections)
+      });
+
+      alert('Your choices recorded.');
+      window.location.href = '/employee-history.html';
+    });
+
+  </script>
+</body>
+</html>

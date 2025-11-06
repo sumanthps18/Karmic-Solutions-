@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Admin Menu - Karmic Solutions</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="/css/styles.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+  <div class="container" style="max-width:1400px">
+    <div class="topnav">
+      <div class="left"><div class="klogo k-link"><i class="fa-solid fa-k" style="color: #FFD43B;"></i><div style="font-weight:800;color:var(--accent)">Karmic Solutions</div></div></div>
+      <div class="top-links"><button class="nav-toggle btn">Toggle Menu</button><a href="/admin-dashboard.html">Dashboard</a></div>
+    </div>
+
+    <div class="app-shell">
+      <nav class="side-nav">
+        <div class="brand"><i class="fa-solid fa-user-tie" style="color: #FFD43B;"></i><div style="font-weight:800">Admin</div></div>
+        <a href="/admin-menu.html" class="active">Menu</a>
+        <a href="/admin-employees.html">Employees</a>
+        <a href="/admin-history.html">History</a>
+        <a href="/admin-requests.html">Requests</a>
+        <div class="spacer"></div>
+        <div class="logout" id="adminLogout">Logout</div>
+      </nav>
+
+      <main class="panel">
+        <h2>Manage Menu</h2>
+        <div class="card">
+          <h3>Add Item</h3>
+          <div class="form h-row">
+            <input id="itemName" class="input" placeholder="Dish name">
+            <select id="itemCat" class="select">
+              <option value="breakfast">Breakfast</option>
+              <option value="lunch">Lunch</option>
+              <option value="evening">Evening Snacks</option>
+            </select>
+            <button id="addItem" class="btn">Add</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Items</h3>
+          <div id="menuList" class="list"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    setupNavToggle(); kLogoSetup();
+    const menuListEl = document.getElementById('menuList');
+
+    async function renderMenu() {
+      const response = await fetch('/api/menu');
+      const items = await response.json();
+      menuListEl.innerHTML = items.map(it => `
+        <div class="item">
+          <div><strong>${it.name}</strong><div class="small">${it.category}</div></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" data-id="${it.id}" onclick="deleteItem('${it.id}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.deleteItem = async function(id) {
+      if (!confirm('Delete this item?')) return;
+      await fetch(`/api/admin/menu/${id}`, { method: 'DELETE' });
+      renderMenu();
+    }
+
+    document.getElementById('addItem').addEventListener('click', async () => {
+      const name = document.getElementById('itemName').value.trim();
+      const category = document.getElementById('itemCat').value;
+      if (!name) { alert('Enter name'); return; }
+
+      await fetch('/api/admin/menu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: 'm-' + Date.now(), name, category })
+      });
+
+      document.getElementById('itemName').value = '';
+      renderMenu();
+    });
+
+    document.getElementById('adminLogout').addEventListener('click', () => {
+      window.location.href = '/index.html';
+    });
+
+    renderMenu();
+  </script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Admin Employees - Karmic Solutions</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="/css/styles.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+  <div class="container" style="max-width:1400px">
+    <div class="topnav">
+      <div class="left"><div class="klogo k-link"><i class="fa-solid fa-k" style="color: #FFD43B;"></i><div style="font-weight:800;color:var(--accent)">Karmic Solutions</div></div></div>
+      <div class="top-links"><button class="nav-toggle btn">Toggle Menu</button><a href="/admin-dashboard.html">Dashboard</a></div>
+    </div>
+
+    <div class="app-shell">
+      <nav class="side-nav">
+        <div class="brand"><i class="fa-solid fa-user-tie" style="color: #FFD43B;"></i><div style="font-weight:800">Admin</div></div>
+        <a href="/admin-menu.html">Menu</a>
+        <a href="/admin-employees.html" class="active">Employees</a>
+        <a href="/admin-history.html">History</a>
+        <a href="/admin-requests.html">Requests</a>
+        <div class="spacer"></div>
+        <div class="logout" id="adminLogout">Logout</div>
+      </nav>
+
+      <main class="panel">
+        <h2>Employee Management</h2>
+        <div class="card">
+          <h3>Add Employee</h3>
+          <div class="form h-row">
+            <input id="empName" class="input" placeholder="Employee name">
+            <input id="empUser" class="input" placeholder="Username (login)">
+            <input id="empPass" class="input" placeholder="Password">
+            <button id="addEmp" class="btn">Add Employee</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Employees</h3>
+          <div id="empList" class="list"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    setupNavToggle(); kLogoSetup();
+    const empListEl = document.getElementById('empList');
+
+    async function renderEmps() {
+      const response = await fetch('/api/admin/employees');
+      const emps = await response.json();
+      empListEl.innerHTML = emps.map(e => `
+        <div class="item">
+          <div><strong>${e.name}</strong><div class="small">${e.username}</div></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" onclick="toggleActive('${e.id}', ${e.active})">${e.active ? 'Deny' : 'Allow'}</button>
+            <button class="btn" onclick="deleteEmp('${e.id}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.toggleActive = async function(id, active) {
+      await fetch(`/api/admin/employees/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: !active })
+      });
+      renderEmps();
+    }
+
+    window.deleteEmp = async function(id) {
+      if (!confirm('Delete employee?')) return;
+      await fetch(`/api/admin/employees/${id}`, { method: 'DELETE' });
+      renderEmps();
+    }
+
+    document.getElementById('addEmp').addEventListener('click', async () => {
+      const name = document.getElementById('empName').value.trim();
+      const username = document.getElementById('empUser').value.trim();
+      const pass = document.getElementById('empPass').value.trim();
+      if (!name || !username || !pass) { alert('Fill fields'); return; }
+
+      await fetch('/api/admin/employees', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: 'e-' + Date.now(), name, username, password: pass, active: true })
+      });
+
+      document.getElementById('empName').value = '';
+      document.getElementById('empUser').value = '';
+      document.getElementById('empPass').value = '';
+      renderEmps();
+    });
+
+    document.getElementById('adminLogout').addEventListener('click', () => {
+      window.location.href = '/index.html';
+    });
+
+    renderEmps();
+  </script>
+</body>
+</html>

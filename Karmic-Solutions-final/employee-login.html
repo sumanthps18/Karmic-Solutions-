@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Employee Login - Karmic Solutions</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="/css/styles.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+  <div class="container">
+    <div class="topnav">
+      <div class="left"><div class="klogo k-link"><i class="fa-solid fa-k" style="color: #FFD43B;"></i><div style="font-weight:800;color:var(--accent)">Karmic Solutions</div></div></div>
+      <div class="top-links"><a href="/index.html">Home</a></div>
+    </div>
+
+    <div class="card" style="max-width:620px;margin:40px auto">
+      <h2>Employee Sign In</h2>
+      <form id="empLoginForm" class="form">
+        <input id="euser" class="input" placeholder="Username">
+        <input id="epass" type="password" class="input" placeholder="Password">
+        <div><button id="empSignIn" type="button" class="btn">Sign In</button></div>
+      </form>
+
+      <hr style="margin:18px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+      <h3>Register as Employee</h3>
+      <form id="empSignup" class="form">
+        <input id="enewname" class="input" placeholder="Your name">
+        <input id="enewuser" class="input" placeholder="Choose username">
+        <input id="enewpass" type="password" class="input" placeholder="Choose password">
+        <button id="createEmp" type="button" class="btn">Create account</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // sign in
+    document.getElementById('empSignIn').addEventListener('click', ()=>{
+      const u=document.getElementById('euser').value.trim();
+      const p=document.getElementById('epass').value.trim();
+      if(!u||!p){alert('Fill'); return;}
+      const emps = JSON.parse(localStorage.getItem('ks_employees')||'[]');
+      const emp = emps.find(e=>e.username===u && e.password===p);
+      if(!emp){ alert('Invalid'); return;}
+      if(!emp.active){ alert('Account not allowed by admin yet'); return;}
+      localStorage.setItem('ks_emp_logged', JSON.stringify({username:u,name:emp.name}));
+      window.location.href = '/employee-dashboard.html';
+    });
+
+    // register
+    document.getElementById('createEmp').addEventListener('click', ()=>{
+      const name=document.getElementById('enewname').value.trim();
+      const username=document.getElementById('enewuser').value.trim();
+      const pass=document.getElementById('enewpass').value.trim();
+      if(!name||!username||!pass){alert('Fill'); return;}
+      const emps = JSON.parse(localStorage.getItem('ks_employees')||'[]');
+      if(emps.find(e=>e.username===username)){alert('Username exists'); return;}
+      emps.push({id:'e-'+Date.now(),name,username,password:pass,active:false});
+      localStorage.setItem('ks_employees', JSON.stringify(emps));
+      alert('Registered. Wait for admin approval.');
+    });
+
+    kLogoSetup();
+  </script>
+</body>
+</html>
